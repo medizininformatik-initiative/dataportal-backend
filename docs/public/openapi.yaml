@@ -402,7 +402,7 @@ paths:
       tags:
         - feasibility
       summary: Read query result summary by query ID
-      description: Returns the aggregated results to a query. There is no breakdown by site. So, the resultLines parameter of the response is de facto an array of QueryResultLines, but it will always be empty in this case.
+      description: Returns the aggregated results to a query. There is no breakdown by site. So, the resultLines parameter of the response is de facto an array of QueryResultLines, but it will always be empty in this case. If the result of the query has already expired, a list of issues containing FEAS-10007 (Result expired) is returned instead.
       operationId: getQueryResultSummary
       parameters:
         - name: queryId
@@ -436,7 +436,7 @@ paths:
       tags:
         - feasibility
       summary: Read query result by ID
-      description: Returns results to query with the real site names - admin rights required
+      description: Returns results to query with the real site names - admin rights required. If the result of the query has already expired, a list of issues containing FEAS-10007 (Result expired) is returned instead.
       operationId: getQueryResultDetailed
       parameters:
         - name: queryId
@@ -467,7 +467,7 @@ paths:
       tags:
         - feasibility
       summary: Read obfuscated query result by ID
-      description: Returns all results to query with the site names obfuscated.
+      description: Returns all results to query with the site names obfuscated. If the result of the query has already expired, a list of issues containing FEAS-10007 (Result expired) is returned instead.
       operationId: getQueryResultDetailedObfuscated
       parameters:
         - name: queryId

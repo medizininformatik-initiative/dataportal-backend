@@ -14,6 +14,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.threeten.extra.PeriodDuration;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +34,7 @@ public class ResultService {
 
   private final Cache<Long, QueryResult> queryResultCache;
   private final BrokerAdmin2 aktinBrokerClient;
+  private final Duration resultExpiry;
 
   @NonNull
   private final QueryDispatchRepository queryDispatchRepository;
@@ -46,6 +49,7 @@ public class ResultService {
                        QueryDispatchRepository queryDispatchRepository) {
     this.queryDispatchRepository = queryDispatchRepository;
     this.aktinBrokerClient = aktinBrokerClient;
+    this.resultExpiry = resultExpiry.getDuration();
     this.queryResultCache = Caffeine.newBuilder()
         .expireAfterWrite(resultExpiry.getDuration())
         .removalListener((key, value, cause) -> onRemoval(key, cause))
@@ -101,6 +105,21 @@ public class ResultService {
         .resultsBySite()
         .values().stream()
         .filter(resultLine -> resultLine.type() == ResultType.SUCCESS).toList();
+  }
+
+  /**
+   * Checks whether the results of a query are expired.
+   * <p>
+   * The results are considered expired if no results are stored for the query (anymore) and the query is older than
+   * the configured result expiry duration, so no results can be expected to be available.
+   *
+   * @param queryId        the query id
+   * @param queryCreatedAt the point in time the query has been created
+   * @return {@code true} if the results of the query are expired, {@code false} otherwise
+   */
+  public boolean isResultExpired(long queryId, Instant queryCreatedAt) {
+    return !queryResultCache.asMap().containsKey(queryId)
+        && queryCreatedAt.plus(resultExpiry).isBefore(Instant.now());
   }
 
   /**
