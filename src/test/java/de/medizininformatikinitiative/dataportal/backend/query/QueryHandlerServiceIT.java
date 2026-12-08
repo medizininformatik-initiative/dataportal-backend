@@ -179,6 +179,46 @@ public class QueryHandlerServiceIT {
     assertThat(queryResult.resultLines()).isEmpty();
   }
 
+  @Test
+  public void testIsQueryResultExpired_UnknownQueryIsNotExpired() {
+    assertThat(queryHandlerService.isQueryResultExpired(UNKNOWN_QUERY_ID)).isFalse();
+  }
+
+  @Test
+  public void testIsQueryResultExpired_NewQueryIsNotExpired() {
+    var query = new QueryEntity();
+    query.setCreatedBy(CREATOR);
+    var queryId = queryRepository.save(query).getId();
+
+    assertThat(queryHandlerService.isQueryResultExpired(queryId)).isFalse();
+  }
+
+  @Test
+  public void testIsQueryResultExpired_OldQueryWithoutResultsIsExpired() {
+    var query = new QueryEntity();
+    query.setCreatedBy(CREATOR);
+    var queryId = queryRepository.save(query).getId();
+    queryRepository.updateCreationDate(queryId, Timestamp.valueOf(LocalDateTime.now().minusDays(1)));
+
+    assertThat(queryHandlerService.isQueryResultExpired(queryId)).isTrue();
+  }
+
+  @Test
+  public void testIsQueryResultExpired_OldQueryWithResultsIsNotExpired() {
+    var query = new QueryEntity();
+    query.setCreatedBy(CREATOR);
+    var queryId = queryRepository.save(query).getId();
+    queryRepository.updateCreationDate(queryId, Timestamp.valueOf(LocalDateTime.now().minusDays(1)));
+    resultService.addResultLine(queryId,
+        ResultLine.builder()
+            .siteName(SITE_NAME_1)
+            .type(SUCCESS)
+            .result(10L)
+            .build());
+
+    assertThat(queryHandlerService.isQueryResultExpired(queryId)).isFalse();
+  }
+
   @ParameterizedTest
   @EnumSource
   public void testGetQueryResult_ErrorResultsAreIgnored(ResultDetail resultDetail) {

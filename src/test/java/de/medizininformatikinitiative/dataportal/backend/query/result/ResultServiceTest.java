@@ -12,6 +12,7 @@ import org.threeten.extra.PeriodDuration;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
 
 import static de.medizininformatikinitiative.dataportal.backend.query.persistence.ResultType.ERROR;
 import static de.medizininformatikinitiative.dataportal.backend.query.persistence.ResultType.SUCCESS;
@@ -84,6 +85,42 @@ class ResultServiceTest {
     var resultLines = resultService.findSuccessfulByQuery(QUERY_ID);
 
     assertThat(resultLines).isEmpty();
+  }
+
+  @Test
+  void isResultExpired_falseForRecentQueryWithoutResults() {
+    assertThat(resultService.isResultExpired(QUERY_ID, Instant.now())).isFalse();
+  }
+
+  @Test
+  void isResultExpired_falseForOldQueryWithResults() {
+    resultService.addResultLine(QUERY_ID,
+        ResultLine.builder()
+            .siteName(SITE_NAME)
+            .type(SUCCESS)
+            .result(0L)
+            .build());
+
+    assertThat(resultService.isResultExpired(QUERY_ID, Instant.now().minusSeconds(60))).isFalse();
+  }
+
+  @Test
+  void isResultExpired_trueForOldQueryWithoutResults() {
+    assertThat(resultService.isResultExpired(QUERY_ID, Instant.now().minusSeconds(60))).isTrue();
+  }
+
+  @Test
+  void isResultExpired_trueAfterResultsExpired() throws Exception {
+    var queryCreatedAt = Instant.now();
+    resultService.addResultLine(QUERY_ID,
+        ResultLine.builder()
+            .siteName(SITE_NAME)
+            .type(SUCCESS)
+            .result(0L)
+            .build());
+    Thread.sleep(expiryTime.getDuration().plusMillis(250).toMillis());
+
+    assertThat(resultService.isResultExpired(QUERY_ID, queryCreatedAt)).isTrue();
   }
 
   @Test
