@@ -196,8 +196,11 @@ public class FeasibilityQueryHandlerRestController {
   }
 
   @GetMapping("/{id}" + WebSecurityConfig.PATH_DETAILED_RESULT)
-  public QueryResult getDetailedQueryResult(@PathVariable("id") Long queryId) {
-    return queryHandlerService.getQueryResult(queryId, ResultDetail.DETAILED);
+  public ResponseEntity<Object> getDetailedQueryResult(@PathVariable("id") Long queryId) {
+    if (queryHandlerService.isQueryResultExpired(queryId)) {
+      return resultExpiredResponse();
+    }
+    return new ResponseEntity<>(queryHandlerService.getQueryResult(queryId, ResultDetail.DETAILED), HttpStatus.OK);
   }
 
   @GetMapping("/{id}" + WebSecurityConfig.PATH_DETAILED_OBFUSCATED_RESULT)
@@ -205,6 +208,9 @@ public class FeasibilityQueryHandlerRestController {
                                                                  Authentication authentication) {
     if (!hasAccess(queryId, authentication)) {
       return new ResponseEntity<>(HttpStatus.FORBIDDEN);
+    }
+    if (queryHandlerService.isQueryResultExpired(queryId)) {
+      return resultExpiredResponse();
     }
     QueryResult queryResult = queryHandlerService.getQueryResult(queryId,
         ResultDetail.DETAILED_OBFUSCATED);
@@ -263,6 +269,9 @@ public class FeasibilityQueryHandlerRestController {
     if (!hasAccess(queryId, authentication)) {
       return new ResponseEntity<>(HttpStatus.FORBIDDEN);
     }
+    if (queryHandlerService.isQueryResultExpired(queryId)) {
+      return resultExpiredResponse();
+    }
     var queryResult = queryHandlerService.getQueryResult(queryId,
         ResultDetail.SUMMARY);
 
@@ -294,6 +303,13 @@ public class FeasibilityQueryHandlerRestController {
     } catch (QueryTranslationException e) {
       return new ResponseEntity<>(HttpStatus.UNPROCESSABLE_ENTITY);
     }
+  }
+
+  private ResponseEntity<Object> resultExpiredResponse() {
+    var issues = FeasibilityIssues.builder()
+        .issues(List.of(FeasibilityIssue.RESULT_EXPIRED))
+        .build();
+    return new ResponseEntity<>(issues, HttpStatus.OK);
   }
 
   private boolean hasAccess(Long queryId, Authentication authentication) {

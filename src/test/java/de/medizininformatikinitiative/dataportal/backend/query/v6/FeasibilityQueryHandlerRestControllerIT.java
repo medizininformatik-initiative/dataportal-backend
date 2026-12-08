@@ -570,6 +570,30 @@ public class FeasibilityQueryHandlerRestControllerIT {
         .andExpect(jsonPath("$.issues[0].code").value("FEAS-" + FeasibilityIssue.PRIVACY_RESTRICTION_RESULT_SITES.code()));
   }
 
+  @ParameterizedTest
+  @EnumSource
+  @WithMockUser(roles = {"DATAPORTAL_TEST_ADMIN"}, username = "test")
+  public void testGetQueryResult_returnsIssueWhenResultExpired(QueryHandlerService.ResultDetail resultDetail) throws Exception {
+    var requestUri = PATH + "/1" + switch (resultDetail) {
+      case SUMMARY -> WebSecurityConfig.PATH_SUMMARY_RESULT;
+      case DETAILED_OBFUSCATED -> WebSecurityConfig.PATH_DETAILED_OBFUSCATED_RESULT;
+      case DETAILED -> WebSecurityConfig.PATH_DETAILED_RESULT;
+    };
+    doReturn(true).when(authenticationHelper).hasAuthority(any(Authentication.class), eq("ROLE_DATAPORTAL_TEST_ADMIN"));
+    doReturn("test").when(queryHandlerService).getAuthorId(any(Long.class));
+    doReturn(true).when(queryHandlerService).isQueryResultExpired(any(Long.class));
+
+    mockMvc.perform(get(requestUri).with(csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.resultLines").doesNotExist())
+        .andExpect(jsonPath("$.issues").isArray())
+        .andExpect(jsonPath("$.issues[0].code").value("FEAS-" + FeasibilityIssue.RESULT_EXPIRED.code()))
+        .andExpect(jsonPath("$.issues[0].message").value("Result expired"))
+        .andExpect(jsonPath("$.issues[0].type").value("busy"))
+        .andExpect(jsonPath("$.issues[0].severity").value("error"));
+    verify(queryHandlerService, never()).getQueryResult(any(Long.class), any(QueryHandlerService.ResultDetail.class));
+  }
+
   @Test
   @WithMockUser(roles = {"DATAPORTAL_TEST_USER"}, username = "test")
   public void testGetDetailedObfuscatedResult_failsOnWrongAuthorWith403() throws Exception {
