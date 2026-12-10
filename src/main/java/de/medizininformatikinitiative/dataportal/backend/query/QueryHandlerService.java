@@ -101,6 +101,18 @@ public class QueryHandlerService {
         .build();
   }
 
+  /**
+   * Checks whether the results of an existing query are expired.
+   *
+   * @param queryId the query id
+   * @return {@code true} if the query exists and its results are expired, {@code false} otherwise
+   */
+  public boolean isQueryResultExpired(Long queryId) {
+    return queryRepository.getCreationDate(queryId)
+        .map(createdAt -> resultService.isResultExpired(queryId, createdAt.toInstant()))
+        .orElse(false);
+  }
+
   public Query getQuery(Long queryId) throws JacksonException {
     var query = queryRepository.findById(queryId);
     if (query.isPresent()) {

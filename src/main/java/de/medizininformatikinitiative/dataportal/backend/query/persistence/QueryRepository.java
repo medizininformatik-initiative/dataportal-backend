@@ -17,6 +17,9 @@ public interface QueryRepository extends JpaRepository<QueryEntity, Long> {
   @Query("SELECT t.createdBy FROM Query t WHERE t.id = ?1")
   Optional<String> getAuthor(Long queryId);
 
+  @Query("SELECT t.createdAt FROM Query t WHERE t.id = ?1")
+  Optional<Timestamp> getCreationDate(Long queryId);
+
   @NativeQuery(value = "SELECT count (*) FROM query WHERE created_by = ?1 AND created_at > (current_timestamp - (?2 * interval '1 minute'))")
   Long countQueriesByAuthorInTheLastNMinutes(String authorId, long minutes);
 
